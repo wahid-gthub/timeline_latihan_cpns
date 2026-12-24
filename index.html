@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CPNS One Shoot Tracker — Gakkum Kehutanan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            forest: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+              950: '#022c22',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .tab-active {
+      background-color: #065f46;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(6, 95, 70, 0.25);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+    @keyframes pulse-soft {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+    .timer-running {
+      animation: pulse-soft 2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Toast Notification (Pengganti alert/confirm) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-slate-900 text-white px-4 py-3 shadow-2xl border border-forest-500/40 flex items-center gap-3 transition-all duration-300">
+    <span id="toast-icon" class="text-forest-400 text-lg">✓</span>
+    <span id="toast-msg" class="text-sm font-medium">Berhasil disimpan</span>
+  </div>
+
+  <!-- Header & Branding -->
+  <header class="bg-gradient-to-br from-forest-950 via-forest-900 to-slate-900 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-forest-500/20 border border-forest-400/30 text-forest-200 text-xs font-semibold tracking-wide">
+            <svg class="w-4 h-4 text-forest-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L4 7v6c0 5.25 3.4 9.74 8 11 4.6-1.26 8-5.75 8-11V7l-8-5z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4" />
+            </svg>
+            TARGET ONE SHOOT SKD • GITHUB PAGES READY
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            CPNS One Shoot Tracker — <span class="text-forest-300">Gakkum Kehutanan</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
+            Kementerian Kehutanan | Ditjen Penegakan Hukum Kehutanan | Balai Gakkum Wilayah Kalimantan – Seksi Wilayah I
+          </p>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="flex items-center gap-3 shrink-0">
+          <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl px-4 py-2.5 text-center min-w-[92px]">
+            <div class="text-[11px] uppercase tracking-wider text-forest-200 font-medium">Streak</div>
+            <div class="text-xl font-extrabold text-white"><span id="header-streak">0</span> <span class="text-xs font-semibold text-forest-300">hari</span></div>
+          </div>
+          <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl px-4 py-2.5 text-center min-w-[92px]">
+            <div class="text-[11px] uppercase tracking-wider text-forest-200 font-medium">Soal</div>
+            <div class="text-xl font-extrabold text-white"><span id="header-answered">0</span> <span class="text-xs font-semibold text-forest-300">dijawab</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="mt-6 flex flex-wrap gap-2" aria-label="Menu Utama">
+        <button data-tab="dashboard" class="tab-btn tab-active px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+          <span>📊</span> Dashboard & Target
+        </button>
+        <button data-tab="timeline" class="tab-btn bg-white/10 hover:bg-white/20 text-slate-100 px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+          <span>⏱️</span> Timeline 2 Shift
+        </button>
+        <button data-tab="quiz" class="tab-btn bg-white/10 hover:bg-white/20 text-slate-100 px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+          <span>📝</span> Latihan Soal
+        </button>
+        <button data-tab="errorlog" class="tab-btn bg-white/10 hover:bg-white/20 text-slate-100 px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+          <span>🗂️</span> Error Log
+          <span id="nav-error-badge" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-amber-400 text-slate-900 font-bold">0</span>
+        </button>
+        <button data-tab="metode" class="tab-btn bg-white/10 hover:bg-white/20 text-slate-100 px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+          <span>🧠</span> Metode & Checklist
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="tab-panel space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+        <!-- Total Skor Card -->
+        <div class="bg-gradient-to-br from-forest-800 to-slate-900 text-white rounded-2xl p-5 shadow-md flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-forest-200">Total Skor SKD</span>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-forest-500/30 text-forest-100">Passing Grade: 311</span>
+            </div>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span id="dash-total-current" class="text-4xl font-extrabold">0</span>
+              <span class="text-sm text-forest-200">/ <span id="dash-total-target">445</span>+</span>
+            </div>
+          </div>
+          <div class="mt-4">
+            <div class="w-full bg-white/15 rounded-full h-2.5 overflow-hidden">
+              <div id="dash-total-bar" class="bg-forest-400 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div class="mt-2 flex justify-between text-xs text-forest-200">
+              <span>Progres menuju Target Aman</span>
+              <span id="dash-total-pct" class="font-bold text-white">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- TWK Card -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-forest-700">TWK</span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">PG: 65</span>
+          </div>
+          <div class="mt-3 flex items-end justify-between gap-2">
+            <div>
+              <label class="block text-[11px] text-slate-500">Skor TO Terbaik</label>
+              <input id="input-twk-curr" type="number" min="0" max="150" class="mt-1 w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 font-bold text-slate-900 focus:ring-2 focus:ring-forest-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-500">Target Aman</label>
+              <input id="input-twk-tgt" type="number" min="65" max="150" class="mt-1 w-20 px-2.5 py-1.5 rounded-lg border border-forest-300 bg-forest-50 font-bold text-forest-800 focus:ring-2 focus:ring-forest-500 focus:outline-none" />
+            </div>
+          </div>
+          <div class="mt-4 w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+            <div id="bar-twk" class="bg-forest-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p id="status-twk" class="mt-2 text-xs text-slate-500">Terus tingkatkan lewat Active Recall.</p>
+        </div>
+
+        <!-- TIU Card -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-sky-700">TIU</span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">PG: 80</span>
+          </div>
+          <div class="mt-3 flex items-end justify-between gap-2">
+            <div>
+              <label class="block text-[11px] text-slate-500">Skor TO Terbaik</label>
+              <input id="input-tiu-curr" type="number" min="0" max="175" class="mt-1 w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 font-bold text-slate-900 focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-500">Target Aman</label>
+              <input id="input-tiu-tgt" type="number" min="80" max="175" class="mt-1 w-20 px-2.5 py-1.5 rounded-lg border border-sky-300 bg-sky-50 font-bold text-sky-800 focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+            </div>
+          </div>
+          <div class="mt-4 w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+            <div id="bar-tiu" class="bg-sky-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p id="status-tiu" class="mt-2 text-xs text-slate-500">Fokus kecepatan hitung & silogisme.</p>
+        </div>
+
+        <!-- TKP Card -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-700">TKP</span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">PG: 166</span>
+          </div>
+          <div class="mt-3 flex items-end justify-between gap-2">
+            <div>
+              <label class="block text-[11px] text-slate-500">Skor TO Terbaik</label>
+              <input id="input-tkp-curr" type="number" min="0" max="225" class="mt-1 w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 font-bold text-slate-900 focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-500">Target Aman</label>
+              <input id="input-tkp-tgt" type="number" min="166" max="225" class="mt-1 w-20 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 font-bold text-amber-800 focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+            </div>
+          </div>
+          <div class="mt-4 w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+            <div id="bar-tkp" class="bg-amber-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p id="status-tkp" class="mt-2 text-xs text-slate-500">Bidik minimal 4 poin per soal.</p>
+        </div>
+      </div>
+
+      <!-- Passing Grade vs Target Aman + Streak Controls -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-lg font-bold text-slate-900">Perbandingan Passing Grade vs Target "One Shoot"</h2>
+            <button id="btn-save-scores" class="px-4 py-2 rounded-xl bg-forest-700 hover:bg-forest-800 text-white text-sm font-semibold transition shadow-sm">
+              Simpan Skor & Target
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
+                  <th class="py-2.5 pr-4">Subtes</th>
+                  <th class="py-2.5 px-4">Passing Grade</th>
+                  <th class="py-2.5 px-4">Target Aman</th>
+                  <th class="py-2.5 px-4">Skor Maks</th>
+                  <th class="py-2.5 pl-4">Gap Saat Ini</th>
+                </tr>
+              </thead>
+              <tbody id="pg-compare-body" class="divide-y divide-slate-100 font-medium"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 mb-2">Konsistensi Harian</h2>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Tandai setiap hari kamu menuntaskan blok belajar 2 jam agar *daily streak* tetap menyala dan ritme sirkadian stabil.
+            </p>
+            <div class="mt-4 p-4 rounded-xl bg-forest-50 border border-forest-100 flex items-center justify-between">
+              <div>
+                <div class="text-xs text-forest-700 font-semibold">Status Hari Ini</div>
+                <div id="today-status-text" class="text-sm font-bold text-forest-950 mt-0.5">Belum check-in</div>
+              </div>
+              <button id="btn-checkin" class="px-4 py-2 rounded-xl bg-forest-700 hover:bg-forest-800 text-white text-xs font-bold transition shadow-sm">
+                Check-in 2 Jam
+              </button>
+            </div>
+          </div>
+          <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <span>Total soal dijawab di web ini: <strong id="dash-answered-count" class="text-slate-800">0</strong></span>
+            <button id="btn-reset-all" class="text-rose-600 hover:text-rose-700 font-semibold">Reset Data</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: TIMELINE 2 SHIFT ==================== -->
+    <section id="tab-timeline" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Jadwal Adaptif -->
+        <div class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Timeline Belajar 2 Jam (Adaptif 2 Shift)</h2>
+              <p class="text-xs text-slate-500 mt-1">Pilih shift kerja kamu hari ini untuk menyesuaikan jendela belajar optimal.</p>
+            </div>
+            <div class="inline-flex rounded-xl bg-slate-100 p-1 shrink-0">
+              <button id="shift-pagi-btn" class="px-3.5 py-2 rounded-lg text-xs font-bold transition bg-forest-700 text-white shadow-sm">
+                Shift Pagi (08–17)
+              </button>
+              <button id="shift-siang-btn" class="px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">
+                Shift Siang (13–21)
+              </button>
+            </div>
+          </div>
+
+          <div id="shift-schedule-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+          <!-- Weekly Checklist -->
+          <div class="mt-8">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-base font-bold text-slate-900">Checklist Mingguan (Interleaving)</h3>
+              <button id="btn-reset-week" class="text-xs font-semibold text-slate-500 hover:text-forest-700">Reset Checklist</button>
+            </div>
+            <div id="weekly-checklist" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          </div>
+        </div>
+
+        <!-- Micro-Sprint Timer -->
+        <div class="bg-gradient-to-b from-slate-900 to-forest-950 text-white rounded-2xl p-6 shadow-lg flex flex-col items-center text-center justify-between">
+          <div class="w-full">
+            <span class="inline-block px-3 py-1 rounded-full bg-forest-500/20 text-forest-200 text-xs font-semibold">
+              Micro-Sprint Timer
+            </span>
+            <h3 class="text-lg font-bold mt-2">Fokus Tanpa Distraksi</h3>
+
+            <div class="mt-4 flex justify-center gap-2">
+              <button data-preset="50" class="preset-btn px-3 py-1.5 rounded-lg bg-forest-600 text-white text-xs font-bold">50m Belajar</button>
+              <button data-preset="10" class="preset-btn px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-bold">10m Jeda</button>
+              <button data-preset="25" class="preset-btn px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-bold">25m</button>
+              <button data-preset="5" class="preset-btn px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-bold">5m</button>
+            </div>
+          </div>
+
+          <div class="my-8 w-44 h-44 rounded-full border-8 border-forest-500/30 flex items-center justify-center bg-white/5 shadow-inner">
+            <span id="timer-display" class="text-4xl font-extrabold tracking-wider tabular-nums">50:00</span>
+          </div>
+
+          <div class="w-full flex gap-3">
+            <button id="timer-start" class="flex-1 py-3 rounded-xl bg-forest-500 hover:bg-forest-400 text-slate-950 font-extrabold text-sm transition shadow-md">
+              Mulai
+            </button>
+            <button id="timer-pause" class="flex-1 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-sm transition">
+              Jeda
+            </button>
+            <button id="timer-reset" class="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 font-bold text-sm transition">
+              Reset
+            </button>
+          </div>
+          <p id="timer-note" class="mt-4 text-xs text-forest-200/80">
+            Tips: Setelah timer berbunyi, wajib berdiri & minum air putih.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: LATIHAN SOAL ==================== -->
+    <section id="tab-quiz" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500 mr-1">Filter:</span>
+          <button data-cat="SEMUA" class="cat-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-forest-700 text-white shadow-sm">Semua (21)</button>
+          <button data-cat="TWK" class="cat-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">TWK (5)</button>
+          <button data-cat="TIU" class="cat-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">TIU (8)</button>
+          <button data-cat="TKP" class="cat-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">TKP (8)</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
+          <div class="px-3 py-1.5 rounded-lg bg-forest-50 text-forest-800 border border-forest-200">
+            Skor Sesi: <span id="quiz-session-score">0</span>
+          </div>
+          <div class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700">
+            Dijawab: <span id="quiz-session-answered">0</span>/<span id="quiz-session-total">21</span>
+          </div>
+          <button id="btn-retry-wrong" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 transition hidden">
+            Ulangi yang Salah/Kurang
+          </button>
+          <button id="btn-reset-quiz" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 transition">
+            Acak / Reset Sesi
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary Banner -->
+      <div id="quiz-summary" class="hidden bg-gradient-to-r from-forest-800 to-slate-900 text-white rounded-2xl p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h3 class="text-lg font-extrabold">Sesi Latihan Selesai!</h3>
+          <p class="text-sm text-forest-100 mt-0.5">
+            Skor kamu: <strong id="summary-score">0</strong> | Akurasi / Optimalitas: <strong id="summary-acc">0%</strong>
+          </p>
+        </div>
+        <button id="summary-retry-btn" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm transition">
+          Ulangi Soal Belum Optimal
+        </button>
+      </div>
+
+      <!-- Active Recall Banner -->
+      <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 text-xs sm:text-sm text-emerald-900 flex items-center gap-2">
+        <span class="font-bold">Mode Active Retrieval Aktif:</span>
+        <span>Kunci jawaban & pembahasan sengaja disembunyikan. Pilih opsi A–E terlebih dahulu untuk menguji ingatanmu.</span>
+      </div>
+
+      <!-- Quiz Container -->
+      <div id="quiz-container" class="space-y-5"></div>
+    </section>
+
+    <!-- ==================== TAB 4: ERROR LOG ==================== -->
+    <section id="tab-errorlog" class="tab-panel hidden space-y-6">
+      <!-- Form Tambah Error Log -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+        <h2 class="text-lg font-bold text-slate-900 mb-4">Tambah Catatan Error Log Baru</h2>
+        <form id="error-form" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Subtes</label>
+            <select id="err-subtes" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-forest-500 focus:outline-none">
+              <option value="TWK">TWK</option>
+              <option value="TIU">TIU</option>
+              <option value="TKP">TKP</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Topik / Materi</label>
+            <input id="err-topik" type="text" required placeholder="Misal: Silogisme, Pasal 7C, Pelayanan Publik" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-forest-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Mulai / Catat</label>
+            <input id="err-tanggal" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-forest-500 focus:outline-none" />
+          </div>
+          <div class="md:col-span-2 lg:col-span-1">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Jebakan Soal / Penyebab Salah</label>
+            <textarea id="err-jebakan" rows="2" required placeholder="Kenapa tadi salah atau ragu?" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-forest-500 focus:outline-none"></textarea>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Aturan Benar / Konsep Kunci</label>
+            <textarea id="err-aturan" rows="2" required placeholder="Tuliskan rumus, pasal, atau prinsip praktis..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-forest-500 focus:outline-none"></textarea>
+          </div>
+          <div class="md:col-span-2 lg:col-span-3 flex justify-end">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-forest-700 hover:bg-forest-800 text-white text-sm font-bold transition shadow-sm">
+              + Simpan ke Bank Kesalahan
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Tabel Error Log -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Bank Kesalahan & Spaced Repetition (H+1, H+3, H+7)</h3>
+            <p class="text-xs text-slate-500">Centang kolom review setiap kali kamu berhasil menjawab ulang tanpa membuka catatan.</p>
+          </div>
+          <button id="btn-export-csv" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition shrink-0">
+            Export / Download CSV
+          </button>
+        </div>
+
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-sm text-left min-w-[780px]">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase bg-slate-50">
+                <th class="py-3 px-3">Subtes & Topik</th>
+                <th class="py-3 px-3">Jebakan Soal</th>
+                <th class="py-3 px-3">Aturan Benar</th>
+                <th class="py-3 px-3 text-center">Tanggal</th>
+                <th class="py-3 px-2 text-center">H+1</th>
+                <th class="py-3 px-2 text-center">H+3</th>
+                <th class="py-3 px-2 text-center">H+7</th>
+                <th class="py-3 px-3 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="errorlog-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+        <div id="errorlog-empty" class="hidden py-10 text-center text-slate-400 text-sm">
+          Belum ada catatan kesalahan. Klik <strong>"Catat ke Error Log"</strong> saat latihan soal atau isi form di atas.
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: METODE & CHECKLIST ==================== -->
+    <section id="tab-metode" class="tab-panel hidden space-y-6">
+      <div>
+        <h2 class="text-xl font-extrabold text-slate-900">6 Prinsip Sains Kognitif untuk Lolos One Shoot</h2>
+        <p class="text-sm text-slate-600 mt-1">Strategi ini dirancang khusus untuk pekerja dua shift agar belajar 2 jam tetap berdampak masif.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+          <div class="w-10 h-10 rounded-xl bg-forest-100 text-forest-800 flex items-center justify-center font-extrabold text-lg mb-3">1</div>
+          <h3 class="font-bold text-slate-900">Active Retrieval (Testing Effect)</h3>
+          <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+            Menguji ingatan jauh lebih kuat daripada membaca ulang. Di web ini, pembahasan selalu disembunyikan sampai kamu memilih jawaban.
+          </p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+          <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-800 flex items-center justify-center font-extrabold text-lg mb-3">2</div>
+          <h3 class="font-bold text-slate-900">Spaced Repetition (H+1, H+3, H+7)</h3>
+          <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+            Melawan kurva lupa Ebbinghaus dengan mengulang materi yang salah pada interval makin renggang di tab Error Log.
+          </p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+          <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center font-extrabold text-lg mb-3">3</div>
+          <h3 class="font-bold text-slate-900">Interleaving (Pencampuran Topik)</h3>
+          <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+            Mencampur TWK, TIU, dan TKP dalam satu minggu melatih otak melakukan <em>task switching</em> persis seperti saat ujian CAT.
+          </p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+          <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-800 flex items-center justify-center font-extrabold text-lg mb-3">4</div>
+          <h3 class="font-bold text-slate-900">Error Log / Bank Kesalahan</h3>
+          <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+            Setiap soal salah atau ragu dicatat jebakannya, aturan dasarnya, dan aturan praktis agar kesalahan tidak berulang dua kali.
+          </p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+          <div class="w-10 h-10 rounded-xl bg-purple-100 text-purple-800 flex items-center justify-center font-extrabold text-lg mb-3">5</div>
+          <h3 class="font-bold text-slate-900">Dual Coding & Elaborasi</h3>
+          <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+            Ubah pasal hukum kehutanan atau alur logika menjadi bagan singkat, lalu jelaskan kembali dengan bahasamu sendiri.
+          </p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+          <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-extrabold text-lg mb-3">6</div>
+          <h3 class="font-bold text-slate-900">Micro-Sprints (50/10 & 25/5)</h3>
+          <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+            Menjaga fokus tajam meski lelah pulang kerja shift, disertai jeda fisik untuk memulihkan daya tahan visual.
+          </p>
+        </div>
+      </div>
+
+      <!-- Checklist Eksekusi -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+        <h3 class="text-lg font-bold text-slate-900 mb-3">Checklist Kesiapan "One Shoot"</h3>
+        <div id="preexam-checklist" class="space-y-3"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-5 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>CPNS One Shoot Tracker — Balai Gakkum Wilayah Kalimantan (Seksi Wilayah I)</span>
+      <span>Data tersimpan lokal di browser (localStorage) • Siap di-host di GitHub Pages</span>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. BANK SOAL (Diambil langsung dari E-Book TWK, TKP, TIU pengguna)
+    // =========================================================================
+    const QUESTIONS = [
+      // --- TWK (5 Soal) ---
+      {
+        id: 'twk-1',
+        subtes: 'TWK',
+        topik: 'Nasionalisme & Politik Luar Negeri',
+        text: 'Hubungan antara India dan Pakistan sering mengalami gangguan karena persoalan perbatasan di Kashmir. Sejalan dengan politik luar negeri Indonesia, peran apakah yang dapat dilakukan oleh pemerintah Indonesia?',
+        options: [
+          'Memihak kepada salah satu pihak yang dianggap pada posisi yang benar',
+          'Membiarkan hal itu terjadi karena menyangkut hubungan bilateral kedua negara',
+          'Aktif mendorong untuk dapat dicapainya solusi damai di antara kedua negara',
+          'Meminta kepada PBB untuk turun tangan menyelesaikan persoalan tersebut',
+          'Memberi sanksi kepada kedua negara karena mengganggu stabilitas wilayah'
+        ],
+        answerIndex: 3,
+        explanation: 'Catatan kritis e-book: Berdasarkan kunci pembahasan e-book TWK, opsi yang dipilih adalah D (mendorong PBB untuk berupaya menyelesaikan konflik antarnegara sejalan prinsip bebas aktif). Namun secara konseptual, opsi C (aktif mendorong dialog/solusi damai) juga mencerminkan peran mediator aktif Indonesia. Latih ketelitian membandingkan kata kunci soal.'
+      },
+      {
+        id: 'twk-2',
+        subtes: 'TWK',
+        topik: 'Integritas (Kesederhanaan)',
+        text: 'Ki Hajar Dewantara sebagai seorang pejabat negara sekaligus bangsawan diriwayatkan tidak pernah sungkan membeli perabotan bekas dari teman atau pelelangan. Mengapa perbuatan tersebut mencerminkan integritas terhadap bangsa Indonesia?',
+        options: [
+          'Kebermanfaatan dari perabotan lebih penting daripada kemewahan',
+          'Kesederhanaan seseorang yang memiliki akses kemapanan tetapi tidak dilakukan',
+          'Menjadi contoh nyata pelaksanaan prinsip ekonomi dalam bidang rumah tangga',
+          'Teladan bagi para kaum bangsawan untuk meninggalkan identitasnya',
+          'Bangsa Indonesia memiliki pemimpin yang berpandangan ekologis'
+        ],
+        answerIndex: 1,
+        explanation: 'Sikap Ki Hajar Dewantara yang tidak sungkan membeli perabotan bekas walaupun berstatus pejabat negara dan bangsawan mengamalkan nilai integritas berupa kesederhanaan.'
+      },
+      {
+        id: 'twk-3',
+        subtes: 'TWK',
+        topik: 'Integritas (Keadilan)',
+        text: 'Suatu ketika Sri Sultan Hamengku Buwono IX mengendarai mobilnya sendiri dan ia melanggar rambu lalu lintas. Walaupun petugas akhirnya sadar siapa yang ditindaknya, Sri Sultan tetap meminta untuk ditilang. Mengapa perilaku tersebut mencerminkan integritas terhadap bangsa Indonesia?',
+        options: [
+          'Keberanian ditunjukkan oleh petugas dengan menindak pelanggar walau ia adalah pemimpin',
+          'Pelanggar rambu lalu lintas oleh seorang sultan wajib diproses lebih berat',
+          'Petugas sungkan untuk menindak tegas karena Sri Sultan adalah sosok berwibawa',
+          'Tanggung jawab ditunjukkan seorang pemimpin tanpa rasa mentang-mentang berkuasa',
+          'Penindakan atas pelanggaran yang dilakukan pemimpin akan dicontoh masyarakat'
+        ],
+        answerIndex: 4,
+        explanation: 'Sesuai pembahasan e-book TWK: inti pertanyaan menyoroti alasan perilaku tersebut mencerminkan integritas bagi bangsa dan negara, yakni penindakan tanpa pandang bulu menjadi contoh nyata nilai keadilan bagi masyarakat.'
+      },
+      {
+        id: 'twk-4',
+        subtes: 'TWK',
+        topik: 'Bela Negara & Konstitusi (MK)',
+        text: 'Pembentukan Mahkamah Konstitusi melalui amandemen UUD merupakan kebutuhan untuk memperkuat check and balance dalam skema kekuasaan negara dengan wewenang utama pengujian undang-undang. Undang-undang perlu diuji kesesuaiannya dengan UUD sebagai prinsip konstitusionalisme karena...',
+        options: [
+          'Kekuasaan pembentukan UU di tangan legislatif',
+          'Rakyat dengan kedaulatannya berhak mengontrol wakilnya',
+          'Sebagai negara hukum, kekuasaan tertinggi di tangan Mahkamah Konstitusi',
+          'Presiden memegang kekuasaan eksekutif serta menjadi pihak dalam membuat UU',
+          'Pembuatan UU oleh legislatif dan eksekutif memerlukan persetujuan konstituen dan MPR'
+        ],
+        answerIndex: 2,
+        explanation: 'Pengujian undang-undang terhadap UUD 1945 merupakan kewenangan Mahkamah Konstitusi sesuai Pasal 24C ayat (1) UUD 1945 untuk menjaga prinsip konstitusionalisme dan negara hukum.'
+      },
+      {
+        id: 'twk-5',
+        subtes: 'TWK',
+        topik: 'Pilar Negara (Pasal 7C UUD 1945)',
+        text: 'Tahun 1960, karena DPR tidak menyetujui RAPBN yang diajukan pemerintah, presiden membubarkan DPR hasil pemilu 1955 dan membentuk DPR GR. Jika dibandingkan dengan ketentuan UUD NRI 1945 perubahan, hubungan presiden dengan DPR adalah...',
+        options: [
+          'Presiden dapat membubarkan DPR',
+          'Presiden tidak dapat membubarkan DPR',
+          'Presiden bertanggung jawab kepada DPR',
+          'DPR dapat meminta pertanggungjawaban presiden',
+          'Presiden dan DPR saling mengawasi'
+        ],
+        answerIndex: 1,
+        explanation: 'Berdasarkan Pasal 7C UUD NRI 1945 hasil amandemen, "Presiden tidak dapat membekukan dan/atau membubarkan Dewan Perwakilan Rakyat."'
+      },
+
+      // --- TKP (8 Soal dengan skala poin 1–5) ---
+      {
+        id: 'tkp-1',
+        subtes: 'TKP',
+        topik: 'Pelayanan Publik',
+        text: 'Bisma adalah pemilik toko pizza. Saat seorang pelanggan datang mengambil pesanan, ia mengeluhkan ukuran pizza lebih kecil dari contoh, padahal akan dihidangkan hari itu juga. Apa yang sebaiknya dilakukan Bisma?',
+        options: [
+          'Menjawab dengan kesal bahwa pizza tersebut sudah sesuai dengan contoh.',
+          'Memeriksa kembali ukuran pizza karena diminta oleh pelanggan.',
+          'Memberi saran atau menawarkan pizza lain dengan ukuran yang lebih besar.',
+          'Menjawab dengan sopan bahwa ukuran pizza tersebut sudah sesuai.',
+          'Menawarkan potongan harga pada pelanggan karena ukuran pizza lebih kecil.'
+        ],
+        scores: [1, 3, 5, 4, 2],
+        explanation: 'Dalam aspek Pelayanan Publik, utamakan sikap ramah, efektif, dan memenuhi kebutuhan pelanggan. Menawarkan pizza lain berukuran lebih besar langsung menyelesaikan masalah pelanggan.'
+      },
+      {
+        id: 'tkp-2',
+        subtes: 'TKP',
+        topik: 'Pelayanan Publik',
+        text: 'Pihak orang tua siswa memberi komentar kepada pihak kursus tentang mentor yang kebanyakan hanya memberi tugas, sedangkan anak-anak sangat membutuhkan pengajaran dan bimbingan. Apa yang Anda lakukan sebagai penanggung jawab?',
+        options: [
+          'Memberikan jawaban sebaik mungkin dan menelusuri lebih jauh kebutuhan orang tua dan siswa.',
+          'Tidak menanggapi karena tidak banyak orang tua siswa lain yang memberikan komentar.',
+          'Mendengarkan saja pendapat pihak orang tua tanpa mengomentari panjang lebar.',
+          'Memikirkan tanggapan dan jawaban yang paling tepat atas komentar tersebut.',
+          'Menanggapi dengan sungguh-sungguh dan berusaha mencari solusi dari komentar tersebut.'
+        ],
+        scores: [3, 2, 1, 4, 5],
+        explanation: 'Komentar pelanggan bersifat membangun. Tanggapan terbaik adalah menerima dengan sungguh-sungguh dan berorientasi langsung pada solusi.'
+      },
+      {
+        id: 'tkp-3',
+        subtes: 'TKP',
+        topik: 'Pelayanan Publik',
+        text: 'Fahrul bertugas membersihkan kelas. Saat guru datang, temannya dengan suara lantang mengatakan bahwa kelas masih kurang bersih, padahal Fahrul merasa sudah tidak ada kotoran dan sampah. Reaksi Fahrul adalah...',
+        options: [
+          'Membereskan kembali dan mengecek peralatan kebersihan apakah perlu diganti.',
+          'Bersikap santai karena Fahrul sudah yakin telah membersihkan kelas dengan baik.',
+          'Mendengarkan apa yang disampaikan temannya sambil memeriksa kebersihan papan tulis.',
+          'Memastikan kembali bahwa kelas sudah bersih dengan membersihkannya sekali lagi.',
+          'Menerima apa yang disampaikan temannya dan menanyakan bagian mana yang masih kurang bersih.'
+        ],
+        scores: [1, 2, 3, 4, 5],
+        explanation: 'Tindakan paling efektif dan terbuka terhadap masukan adalah menanyakan langsung bagian mana yang belum bersih karena sudut pandang orang lain membantu perbaikan cepat.'
+      },
+      {
+        id: 'tkp-4',
+        subtes: 'TKP',
+        topik: 'Jejaring Kerja',
+        text: 'Ahmad mengundang ketua tim Paskibra dari beberapa SMA untuk rapat. Ketua divisi acara, Abdillah, harus pulang karena ayahnya meninggal dunia. Apa tindakan Ahmad?',
+        options: [
+          'Menunjuk Pratama, wakil Abdillah, menggantikan peran Abdillah mempresentasikan rancangan acara.',
+          'Meminta pertemuan hari itu dijadwalkan ulang pada hari lain.',
+          'Membuatkan media penyimpanan daring agar mudah diakses bersama.',
+          'Mengapresiasi Abdillah yang berusaha semaksimal mungkin meski sedang berduka.',
+          'Meminta Abdillah menunjuk salah seorang anggota dari divisi acara untuk menggantikannya.'
+        ],
+        scores: [4, 2, 1, 3, 5],
+        explanation: 'Meminta Abdillah mendelegasikan tugasnya kepada anggota yang ia anggap paling siap adalah bentuk koordinasi tim yang tepat karena ketua divisi paling memahami kondisi divisinya.'
+      },
+      {
+        id: 'tkp-5',
+        subtes: 'TKP',
+        topik: 'Jejaring Kerja',
+        text: 'Alya sering menjuarai olimpiade catur dan memahami adik kelasnya butuh pengalamannya untuk meneruskan tradisi juara. Namun pihak sekolah kurang menanggapi. Apa yang sebaiknya dilakukan Alya?',
+        options: [
+          'Bersedia berbagi pengalaman asalkan pihak sekolah memintanya secara langsung.',
+          'Proaktif memberikan ilmu kepada adik-adiknya sekaligus mengajarkan kebiasaan berbagi.',
+          'Merasa keberatan berbagi karena respons pihak sekolah kurang menyenangkan.',
+          'Selalu siap meluangkan waktu kapan pun ia diperlukan.',
+          'Mau berbagi pengalaman jika mendapatkan sertifikat dari pihak sekolah.'
+        ],
+        scores: [3, 5, 1, 4, 2],
+        explanation: 'Opsi terbaik menunjukkan inisiatif proaktif berbagi pengetahuan tanpa syarat dan berorientasi pada kemajuan bersama.'
+      },
+      {
+        id: 'tkp-6',
+        subtes: 'TKP',
+        topik: 'Sosial Budaya',
+        text: 'Bu Wulan berasal dari etnis minoritas sehingga tetangganya sering berprasangka buruk. Bu Nia sebagai tetangga sebelah merasa iba tetapi takut terkena omongan warga lain. Apa yang sebaiknya dilakukan Bu Nia?',
+        options: [
+          'Bersikap ramah dan terbuka untuk bekerja sama dengan siapa saja, termasuk Bu Wulan.',
+          'Aktif memberikan perhatian dan bantuan kepada siapa saja, termasuk Bu Wulan.',
+          'Memilih bergaul hanya dengan tetangga dari etnis yang sama untuk menghindari konflik.',
+          'Tetap berinteraksi seperti biasa dengan Bu Wulan ketika sedang dibutuhkan.',
+          'Tetap bersikap seperti biasa dan netral terhadap Bu Wulan.'
+        ],
+        scores: [5, 4, 1, 2, 3],
+        explanation: 'Dalam masyarakat majemuk, sikap paling adaptif adalah ramah dan terbuka bekerja sama dengan siapa saja tanpa memandang latar belakang etnis.'
+      },
+      {
+        id: 'tkp-7',
+        subtes: 'TKP',
+        topik: 'Sosial Budaya',
+        text: 'Rahman harus mengikuti presentasi mewakili sekolahnya secara jarak jauh, namun sinyal di rumahnya tidak stabil sehingga ia khawatir terjadi gangguan. Apa yang sebaiknya dilakukan Rahman?',
+        options: [
+          'Meminta bantuan teman sekelompok untuk menggantikan jika terjadi gangguan.',
+          'Mengumumkan di grup angkatan untuk meminta pendapat.',
+          'Meminta pihak sekolah menyediakan fasilitas Wi-Fi di rumahnya.',
+          'Membuat perencanaan yang matang dengan kelompok untuk mengantisipasi hambatan.',
+          'Meminta tawaran teman yang menawarkan pemakaian Wi-Fi di rumahnya.'
+        ],
+        scores: [4, 2, 1, 5, 3],
+        explanation: 'Membuat perencanaan mitigasi bersama kelompok adalah wujud pengendalian diri dan kesiapan menghadapi kondisi di luar harapan.'
+      },
+      {
+        id: 'tkp-8',
+        subtes: 'TKP',
+        topik: 'TIK',
+        text: 'Saat ini perusahaan menggunakan aplikasi yang dapat merekam keseluruhan aktivitas rapat sehingga Icha sebagai sekretaris tidak perlu mencatat manual lagi. Bagaimana Icha menyikapinya?',
+        options: [
+          'Tetap membuat catatan manual sebagai cadangan data jika aplikasi bermasalah.',
+          'Mempelajari aplikasi perekaman tersebut hingga proses rapat diketahui lebih detail.',
+          'Menggunakan aplikasi tersebut meskipun membutuhkan waktu lebih lama.',
+          'Mempelajari penggunaan aplikasi tersebut sehingga tugas pencatatan menjadi efektif dan akurat.',
+          'Mempelajari aplikasi tersebut agar dapat digunakan dalam kegiatan di kantor lain.'
+        ],
+        scores: [1, 4, 3, 5, 2],
+        explanation: 'Fokus utama pemanfaatan TIK adalah efektivitas dan akurasi dalam membantu menyelesaikan tugas pekerjaan.'
+      },
+
+      // --- TIU (8 Soal) ---
+      {
+        id: 'tiu-1',
+        subtes: 'TIU',
+        topik: 'Verbal Silogisme',
+        text: 'Jika server diperbarui, maka aplikasi layanan dihentikan sementara. Aplikasi layanan dihentikan sementara hanya jika pengguna menerima notifikasi. Pengguna tidak menerima notifikasi atau jadwal pemeliharaan ditunda. Jadwal pemeliharaan tidak ditunda. Simpulannya...',
+        options: [
+          'Server diperbarui',
+          'Aplikasi layanan dihentikan sementara',
+          'Pengguna menerima notifikasi',
+          'Server tidak diperbarui',
+          'Jadwal pemeliharaan ditunda'
+        ],
+        answerIndex: 3,
+        explanation: 'Misal P=server diperbarui, Q=aplikasi dihentikan, R=pengguna terima notifikasi, S=jadwal ditunda. Premis: P→Q, Q→R, ~R∨S, ~S. Dari ~R∨S dan ~S diperoleh ~R. Modus Tollens: Q→R & ~R ⇒ ~Q, lalu P→Q & ~Q ⇒ ~P (Server tidak diperbarui).'
+      },
+      {
+        id: 'tiu-2',
+        subtes: 'TIU',
+        topik: 'Verbal Analitis (Meja Bundar)',
+        text: 'Delapan pegawai (Arif, Bunga, Candra, Dinda, Eka, Fajri, Gilang, Hesti) duduk melingkar. Arif berhadapan dengan Eka. Bunga bersebelahan dengan Arif; Dinda berhadapan dengan Bunga. Candra bersebelahan dengan Dinda. Gilang bersebelahan dengan Bunga. Hesti tidak bersebelahan dengan Arif. Pernyataan yang pasti benar adalah...',
+        options: [
+          'Hesti duduk bersebelahan dengan Dinda',
+          'Gilang duduk berhadapan dengan Candra',
+          'Fajri duduk berhadapan dengan Gilang',
+          'Candra duduk bersebelahan dengan Eka',
+          'Bunga duduk tepat di antara Arif dan Hesti'
+        ],
+        answerIndex: 1,
+        explanation: 'Urutan kursi 1–8 searah jarum jam: 1 Arif, 2 Bunga, 3 Gilang, 4 Hesti, 5 Eka, 6 Dinda, 7 Candra, 8 Fajri. Jadi Gilang (3) pasti berhadapan dengan Candra (7).'
+      },
+      {
+        id: 'tiu-3',
+        subtes: 'TIU',
+        topik: 'Verbal Analitis (Aturan Perkalian Rute)',
+        text: 'Jalur satu arah: Makassar→Maros, Makassar→Pangkep, Maros→Pangkep, Maros→Barru, Maros→Soppeng, Pangkep→Barru, Pangkep→Soppeng, Pangkep→Parepare, Barru→Soppeng, Barru→Parepare, Soppeng→Parepare. Jika rombongan dari Makassar WAJIB singgah di Barru sebelum tiba di Parepare, banyak rute berbeda adalah...',
+        options: ['3', '5', '6', '8', '11'],
+        answerIndex: 2,
+        explanation: 'Rute Makassar ke Barru: (1) M→Mr→B, (2) M→Mr→P→B, (3) M→P→B (3 rute). Rute Barru ke Parepare: (1) B→Pa, (2) B→S→Pa (2 rute). Total = 3 × 2 = 6 rute.'
+      },
+      {
+        id: 'tiu-4',
+        subtes: 'TIU',
+        topik: 'Memperlemah Argumen',
+        text: 'Dinas Perhubungan memasang kamera tilang elektronik di 10 persimpangan rawan. Enam bulan kemudian kecelakaan turun 30%. Kepala dinas menyimpulkan kamera tilang menjadi penyebabnya. Pernyataan yang MEMPERLEMAH argumen tersebut adalah...',
+        options: [
+          'Pemasangan kamera dibiayai dari APBD tahun berjalan.',
+          'Jumlah kecelakaan di persimpangan lain tanpa kamera relatif tidak berubah.',
+          'Pada periode yang sama, kesepuluh persimpangan tersebut juga diperlebar dan dilengkapi lampu lalu lintas baru.',
+          'Sebagian besar pengendara mengetahui lokasi kamera dari media sosial.',
+          'Kamera tilang elektronik juga sudah dipasang di beberapa kota besar lain.'
+        ],
+        answerIndex: 2,
+        explanation: 'Cara terkuat memperlemah kesimpulan sebab-akibat adalah menunjukkan penyebab lain (confounding factor) pada waktu dan tempat yang sama, yaitu pelebaran jalan dan lampu lalu lintas baru.'
+      },
+      {
+        id: 'tiu-5',
+        subtes: 'TIU',
+        topik: 'Deret Aritmetika Tabel',
+        text: 'Diketahui barisan aritmetika: Suku ke-3 = 22, Suku ke-11 = 78, Suku ke-17 = 120, Suku ke-26 = 183. Berapakah nilai suku ke-43?',
+        options: ['288', '295', '302', '309', '316'],
+        answerIndex: 2,
+        explanation: 'Beda d = (78 - 22) : (11 - 3) = 56 : 8 = 7. Dari suku ke-26 ke suku ke-43 ada 17 langkah. Maka U43 = 183 + (17 × 7) = 183 + 119 = 302.'
+      },
+      {
+        id: 'tiu-6',
+        subtes: 'TIU',
+        topik: 'Numerik Berhitung',
+        text: 'Nilai dari (0,375 × 256 + 12,5% × 480 − √2025) : (1¼ + 0,35 × 5) adalah...',
+        options: ['33', '35', '37', '39', '41'],
+        answerIndex: 2,
+        explanation: 'Ubah ke pecahan: 0,375 = 3/8 (3/8×256 = 96), 12,5% = 1/8 (1/8×480 = 60), √2025 = 45. Kurung pertama: 96 + 60 − 45 = 111. Kurung kedua: 1,25 + 1,75 = 3. Hasil: 111 : 3 = 37.'
+      },
+      {
+        id: 'tiu-7',
+        subtes: 'TIU',
+        topik: 'Perbandingan Berbalik Nilai',
+        text: 'Sebuah pekerjaan yang dikerjakan oleh 9 orang dapat diselesaikan dalam waktu 8 hari. Berapa hari waktu yang dibutuhkan jika pekerja ditambahkan 9 orang?',
+        options: ['4 hari', '6 hari', '9 hari', '12 hari', '17 hari'],
+        answerIndex: 0,
+        explanation: 'Total pekerja menjadi 9 + 9 = 18 orang. Perbandingan berbalik nilai: 8 / x = 18 / 9 → x = 72 / 18 = 4 hari.'
+      },
+      {
+        id: 'tiu-8',
+        subtes: 'TIU',
+        topik: 'Perbandingan Kuantitatif',
+        text: 'Diketahui Kolom A = 30% dari 5/3 dan Kolom B = 3⁴ : (810/3). Manakah simpulan yang tepat?',
+        options: ['A > B', 'A < B', 'A = B', 'A = 2B', '2A = B'],
+        answerIndex: 0,
+        explanation: 'A = (30/100) × (5/3) = 0,5. B = 81 × (3/810) = 3/10 = 0,3. Maka A > B.'
+      }
+    ];
+
+    const SHIFT_SCHEDULES = {
+      pagi: [
+        { phase: 'Jam ke-1 (60 mnt)', time: '18.30 – 19.30', title: 'Drill Soal + Active Recall', desc: 'Kerjakan paket soal berwaktu tanpa membuka kunci jawaban. Paksa otak menarik ingatan.' },
+        { phase: 'Jeda Fisik (15 mnt)', time: '19.30 – 19.45', title: 'Recovery Mata & Otot', desc: 'Minum air putih, peregangan ringan, jauhkan layar ponsel untuk mereset fokus.' },
+        { phase: 'Jam ke-2 (60 mnt)', time: '19.45 – 20.45', title: 'Bedah, Error Log & Review', desc: 'Koreksi jawaban, catat jebakan ke Error Log, dan lakukan spaced review H+1/H+3/H+7.' }
+      ],
+      siang: [
+        { phase: 'Jam ke-1 (60 mnt)', time: '08.30 – 09.30', title: 'Drill Soal + Active Recall', desc: 'Otak masih segar! Maksimalkan untuk soal numerik/silogisme atau bacaan TWK panjang.' },
+        { phase: 'Jeda Fisik (15 mnt)', time: '09.30 – 09.45', title: 'Recovery Mata & Otot', desc: 'Minum air putih, jalan santai sebentar agar energi tetap stabil sampai masuk shift.' },
+        { phase: 'Jam ke-2 (60 mnt)', time: '09.45 – 10.45', title: 'Bedah, Error Log & Review', desc: 'Tulis aturan praktis untuk setiap kesalahan dan ulangi flashcard kesalahan sebelumnya.' }
+      ]
+    };
+
+    const WEEKLY_ITEMS = [
+      { id: 'sen', day: 'Senin', task: 'TIU (Figural, Numerik, Analitis) + 15 mnt review TWK' },
+      { id: 'sel', day: 'Selasa', task: 'TWK (Pancasila, UUD 1945, NKRI, B. Indo) + Error Log' },
+      { id: 'rab', day: 'Rabu', task: 'TKP (Pelayanan, Jejaring, TIK, Anti-Radikalisme) + Speed Reading' },
+      { id: 'kam', day: 'Kamis', task: 'TIU (Silogisme, Cerita, Perbandingan) + 15 mnt review TWK' },
+      { id: 'jum', day: 'Jumat', task: 'TWK (Integritas, Bela Negara, Pilar Negara) + Error Log' },
+      { id: 'sab', day: 'Sabtu', task: 'Simulasi Mini-CAT (90–110 soal berwaktu) + Evaluasi Waktu' },
+      { id: 'min', day: 'Minggu', task: 'Recovery aktif: Flashcard kesalahan 15 mnt / isu kehutanan' }
+    ];
+
+    const PREEXAM_ITEMS = [
+      { id: 'pe-1', text: 'Aturan "No Ragu Tanpa Catat": setiap soal > 75 detik wajib masuk Error Log.' },
+      { id: 'pe-2', text: 'Cek rutin pengumuman resmi BKN & Kementerian Kehutanan untuk jadwal seleksi.' },
+      { id: 'pe-3', text: 'Prioritaskan tidur 6,5–7,5 jam di minggu pergantian shift siang ke pagi.' },
+      { id: 'pe-4', text: 'Latih ketelitian membaca soal panjang (konteks aturan & laporan lapangan Gakkum).' }
+    ];
+
+    // =========================================================================
+    // 2. STATE & LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'cpns_gakkum_tracker_v1';
+
+    const defaultState = {
+      scores: { twk: 0, tiu: 0, tkp: 0 },
+      targets: { twk: 115, tiu: 135, tkp: 195 },
+      streak: 0,
+      lastCheckIn: null,
+      totalAnswered: 0,
+      shift: 'pagi',
+      weeklyChecked: {},
+      preexamChecked: {},
+      errorLog: []
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(defaultState),
+          ...parsed,
+          scores: { ...defaultState.scores, ...(parsed.scores || {}) },
+          targets: { ...defaultState.targets, ...(parsed.targets || {}) }
+        };
+      } catch (e) {
+        return structuredClone(defaultState);
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateHeaderCounters();
+    }
+
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      const text = document.getElementById('toast-msg');
+      text.textContent = msg;
+      icon.textContent = isError ? '!' : '✓';
+      icon.className = isError ? 'text-amber-400 text-lg font-bold' : 'text-forest-400 text-lg font-bold';
+      toast.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+    }
+
+    function getTodayISO() {
+      const d = new Date();
+      return d.toISOString().split('T')[0];
+    }
+
+    // =========================================================================
+    // 3. NAVIGASI TAB
+    // =========================================================================
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        tabBtns.forEach(b => {
+          b.classList.remove('tab-active');
+          b.classList.add('bg-white/10', 'text-slate-100');
+        });
+        btn.classList.add('tab-active');
+        btn.classList.remove('bg-white/10', 'text-slate-100');
+        tabPanels.forEach(p => p.classList.add('hidden'));
+        document.getElementById('tab-' + target).classList.remove('hidden');
+      });
+    });
+
+    function updateHeaderCounters() {
+      document.getElementById('header-streak').textContent = state.streak;
+      document.getElementById('header-answered').textContent = state.totalAnswered;
+      document.getElementById('dash-answered-count').textContent = state.totalAnswered;
+      document.getElementById('nav-error-badge').textContent = state.errorLog.length;
+    }
+
+    // =========================================================================
+    // 4. DASHBOARD & TARGET SKOR
+    // =========================================================================
+    function renderDashboard() {
+      const s = state.scores;
+      const t = state.targets;
+      document.getElementById('input-twk-curr').value = s.twk;
+      document.getElementById('input-tiu-curr').value = s.tiu;
+      document.getElementById('input-tkp-curr').value = s.tkp;
+      document.getElementById('input-twk-tgt').value = t.twk;
+      document.getElementById('input-tiu-tgt').value = t.tiu;
+      document.getElementById('input-tkp-tgt').value = t.tkp;
+
+      const totalCurr = Number(s.twk) + Number(s.tiu) + Number(s.tkp);
+      const totalTgt = Number(t.twk) + Number(t.tiu) + Number(t.tkp);
+      const totalPct = totalTgt > 0 ? Math.min(100, Math.round((totalCurr / totalTgt) * 100)) : 0;
+
+      document.getElementById('dash-total-current').textContent = totalCurr;
+      document.getElementById('dash-total-target').textContent = totalTgt;
+      document.getElementById('dash-total-pct').textContent = totalPct + '%';
+      document.getElementById('dash-total-bar').style.width = totalPct + '%';
+
+      const setBar = (id, curr, tgt, statusId, pg) => {
+        const pct = tgt > 0 ? Math.min(100, Math.round((curr / tgt) * 100)) : 0;
+        document.getElementById(id).style.width = pct + '%';
+        const st = document.getElementById(statusId);
+        if (curr >= tgt) st.textContent = 'Mantap! Target aman tercapai.';
+        else if (curr >= pg) st.textContent = `Lewat PG (${pg}), kurang ${tgt - curr} poin ke target.`;
+        else st.textContent = `Kurang ${pg - curr} poin lagi untuk melewati PG (${pg}).`;
+      };
+      setBar('bar-twk', s.twk, t.twk, 'status-twk', 65);
+      setBar('bar-tiu', s.tiu, t.tiu, 'status-tiu', 80);
+      setBar('bar-tkp', s.tkp, t.tkp, 'status-tkp', 166);
+
+      const rows = [
+        { name: 'TWK', pg: 65, tgt: t.twk, max: 150, curr: s.twk },
+        { name: 'TIU', pg: 80, tgt: t.tiu, max: 175, curr: s.tiu },
+        { name: 'TKP', pg: 166, tgt: t.tkp, max: 225, curr: s.tkp },
+        { name: 'TOTAL', pg: 311, tgt: totalTgt, max: 550, curr: totalCurr }
+      ];
+      document.getElementById('pg-compare-body').innerHTML = rows.map(r => {
+        const gap = r.tgt - r.curr;
+        const gapHtml = gap <= 0
+          ? `<span class="text-forest-700 font-bold">Tercapai (+${Math.abs(gap)})</span>`
+          : `<span class="text-amber-700 font-bold">-${gap} poin</span>`;
+        return `
+          <tr class="${r.name === 'TOTAL' ? 'bg-slate-50 font-bold' : ''}">
+            <td class="py-2.5 pr-4 text-slate-900">${r.name}</td>
+            <td class="py-2.5 px-4 text-slate-600">${r.pg}</td>
+            <td class="py-2.5 px-4 text-forest-700 font-bold">${r.tgt}</td>
+            <td class="py-2.5 px-4 text-slate-500">${r.max}</td>
+            <td class="py-2.5 pl-4">${gapHtml}</td>
+          </tr>`;
+      }).join('');
+
+      const today = getTodayISO();
+      const statusText = document.getElementById('today-status-text');
+      const btnCheck = document.getElementById('btn-checkin');
+      if (state.lastCheckIn === today) {
+        statusText.textContent = 'Sudah Check-in hari ini! Pertahankan.';
+        btnCheck.textContent = 'Selesai ✓';
+        btnCheck.disabled = true;
+        btnCheck.classList.add('opacity-60', 'cursor-not-allowed');
+      } else {
+        statusText.textContent = 'Belum check-in 2 jam hari ini';
+        btnCheck.textContent = 'Check-in 2 Jam';
+        btnCheck.disabled = false;
+        btnCheck.classList.remove('opacity-60', 'cursor-not-allowed');
+      }
+      updateHeaderCounters();
+    }
+
+    document.getElementById('btn-save-scores').addEventListener('click', () => {
+      state.scores.twk = Math.max(0, Math.min(150, Number(document.getElementById('input-twk-curr').value) || 0));
+      state.scores.tiu = Math.max(0, Math.min(175, Number(document.getElementById('input-tiu-curr').value) || 0));
+      state.scores.tkp = Math.max(0, Math.min(225, Number(document.getElementById('input-tkp-curr').value) || 0));
+      state.targets.twk = Math.max(65, Math.min(150, Number(document.getElementById('input-twk-tgt').value) || 115));
+      state.targets.tiu = Math.max(80, Math.min(175, Number(document.getElementById('input-tiu-tgt').value) || 135));
+      state.targets.tkp = Math.max(166, Math.min(225, Number(document.getElementById('input-tkp-tgt').value) || 195));
+      saveState();
+      renderDashboard();
+      showToast('Skor dan target berhasil disimpan!');
+    });
+
+    document.getElementById('btn-checkin').addEventListener('click', () => {
+      const today = getTodayISO();
+      if (state.lastCheckIn === today) return;
+      const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+      state.streak = state.lastCheckIn === yesterday ? state.streak + 1 : 1;
+      state.lastCheckIn = today;
+      saveState();
+      renderDashboard();
+      showToast(`Mantap! Daily streak kamu sekarang ${state.streak} hari.`);
+    });
+
+    document.getElementById('btn-reset-all').addEventListener('click', () => {
+      state = structuredClone(defaultState);
+      saveState();
+      renderDashboard();
+      renderTimeline();
+      renderErrorLog();
+      renderChecklist();
+      showToast('Seluruh data lokal berhasil direset.');
+    });
+
+    // =========================================================================
+    // 5. TIMELINE 2 SHIFT & TIMER
+    // =========================================================================
+    function renderTimeline() {
+      const pagiBtn = document.getElementById('shift-pagi-btn');
+      const siangBtn = document.getElementById('shift-siang-btn');
+      if (state.shift === 'pagi') {
+        pagiBtn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition bg-forest-700 text-white shadow-sm';
+        siangBtn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+      } else {
+        siangBtn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition bg-forest-700 text-white shadow-sm';
+        pagiBtn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+      }
+
+      const cards = SHIFT_SCHEDULES[state.shift].map((item, idx) => `
+        <div class="rounded-xl p-4 border ${idx === 1 ? 'bg-amber-50/70 border-amber-200' : 'bg-forest-50/60 border-forest-200'}">
+          <div class="text-xs font-bold uppercase tracking-wider ${idx === 1 ? 'text-amber-700' : 'text-forest-700'}">${item.phase}</div>
+          <div class="text-lg font-extrabold text-slate-900 mt-1">${item.time}</div>
+          <div class="text-sm font-bold text-slate-800 mt-2">${item.title}</div>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed">${item.desc}</p>
+        </div>
+      `).join('');
+      document.getElementById('shift-schedule-cards').innerHTML = cards;
+
+      document.getElementById('weekly-checklist').innerHTML = WEEKLY_ITEMS.map(item => {
+        const checked = !!state.weeklyChecked[item.id];
+        return `
+          <label class="flex items-start gap-3 p-3.5 rounded-xl border ${checked ? 'bg-forest-50 border-forest-300' : 'bg-slate-50 border-slate-200'} cursor-pointer transition hover:border-forest-400">
+            <input type="checkbox" data-week-id="${item.id}" ${checked ? 'checked' : ''} class="mt-0.5 w-4 h-4 rounded text-forest-700 focus:ring-forest-500" />
+            <div class="text-xs leading-relaxed">
+              <div class="font-bold text-slate-900">${item.day}</div>
+              <div class="text-slate-600 ${checked ? 'line-through opacity-75' : ''}">${item.task}</div>
+            </div>
+          </label>`;
+      }).join('');
+
+      document.querySelectorAll('[data-week-id]').forEach(cb => {
+        cb.addEventListener('change', (e) => {
+          state.weeklyChecked[e.target.dataset.weekId] = e.target.checked;
+          saveState();
+          renderTimeline();
+        });
+      });
+    }
+
+    document.getElementById('shift-pagi-btn').addEventListener('click', () => {
+      state.shift = 'pagi'; saveState(); renderTimeline();
+    });
+    document.getElementById('shift-siang-btn').addEventListener('click', () => {
+      state.shift = 'siang'; saveState(); renderTimeline();
+    });
+    document.getElementById('btn-reset-week').addEventListener('click', () => {
+      state.weeklyChecked = {}; saveState(); renderTimeline();
+      showToast('Checklist mingguan direset.');
+    });
+
+    // Pomodoro / Micro-Sprint Timer
+    let timerSeconds = 50 * 60;
+    let timerPreset = 50;
+    let timerInterval = null;
+    const timerDisplay = document.getElementById('timer-display');
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60).toString().padStart(2, '0');
+      const s = (sec % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function playBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 880;
+        gain.gain.value = 0.12;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => osc.stop(), 450);
+      } catch (e) {}
+    }
+
+    function updateTimerUI() {
+      timerDisplay.textContent = formatTime(timerSeconds);
+    }
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerDisplay.classList.remove('timer-running');
+        timerPreset = Number(btn.dataset.preset);
+        timerSeconds = timerPreset * 60;
+        document.querySelectorAll('.preset-btn').forEach(b => {
+          b.classList.remove('bg-forest-600', 'text-white');
+          b.classList.add('bg-white/10', 'text-slate-200');
+        });
+        btn.classList.add('bg-forest-600', 'text-white');
+        btn.classList.remove('bg-white/10', 'text-slate-200');
+        updateTimerUI();
+      });
+    });
+
+    document.getElementById('timer-start').addEventListener('click', () => {
+      if (timerInterval) return;
+      timerDisplay.classList.add('timer-running');
+      timerInterval = setInterval(() => {
+        if (timerSeconds > 0) {
+          timerSeconds--;
+          updateTimerUI();
+        } else {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          timerDisplay.classList.remove('timer-running');
+          playBeep();
+          showToast('Timer selesai! Saatnya jeda fisik atau pindah sesi.');
+        }
+      }, 1000);
+    });
+
+    document.getElementById('timer-pause').addEventListener('click', () => {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerDisplay.classList.remove('timer-running');
+    });
+
+    document.getElementById('timer-reset').addEventListener('click', () => {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerDisplay.classList.remove('timer-running');
+      timerSeconds = timerPreset * 60;
+      updateTimerUI();
+    });
+
+    // =========================================================================
+    // 6. LATIHAN SOAL INTERAKTIF (ACTIVE RECALL MODE)
+    // =========================================================================
+    let currentCat = 'SEMUA';
+    let quizSubset = [...QUESTIONS];
+    let sessionAnswers = {}; // { qId: { picked, score, isOptimal } }
+
+    function getFilteredQuestions(cat) {
+      if (cat === 'SEMUA') return [...QUESTIONS];
+      return QUESTIONS.filter(q => q.subtes === cat);
+    }
+
+    function updateQuizHeader() {
+      const answeredCount = Object.keys(sessionAnswers).length;
+      const totalScore = Object.values(sessionAnswers).reduce((sum, a) => sum + a.score, 0);
+      const optimalCount = Object.values(sessionAnswers).filter(a => a.isOptimal).length;
+      const wrongExists = Object.values(sessionAnswers).some(a => !a.isOptimal);
+
+      document.getElementById('quiz-session-score').textContent = totalScore;
+      document.getElementById('quiz-session-answered').textContent = answeredCount;
+      document.getElementById('quiz-session-total').textContent = quizSubset.length;
+
+      const retryBtn = document.getElementById('btn-retry-wrong');
+      if (wrongExists) retryBtn.classList.remove('hidden');
+      else retryBtn.classList.add('hidden');
+
+      const summary = document.getElementById('quiz-summary');
+      if (quizSubset.length > 0 && answeredCount === quizSubset.length) {
+        const acc = Math.round((optimalCount / quizSubset.length) * 100);
+        document.getElementById('summary-score').textContent = totalScore;
+        document.getElementById('summary-acc').textContent = `${acc}% (${optimalCount}/${quizSubset.length} optimal)`;
+        summary.classList.remove('hidden');
+      } else {
+        summary.classList.add('hidden');
+      }
+    }
+
+    function renderQuiz() {
+      const container = document.getElementById('quiz-container');
+      const letters = ['A', 'B', 'C', 'D', 'E'];
+
+      container.innerHTML = quizSubset.map((q, idx) => {
+        const ans = sessionAnswers[q.id];
+        const isTkp = q.subtes === 'TKP';
+        const badgeColor = q.subtes === 'TWK'
+          ? 'bg-forest-100 text-forest-800'
+          : q.subtes === 'TIU'
+            ? 'bg-sky-100 text-sky-800'
+            : 'bg-amber-100 text-amber-800';
+
+        const optionsHtml = q.options.map((opt, oIdx) => {
+          let cls = 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800';
+          let scoreTag = '';
+          if (ans) {
+            if (isTkp) {
+              const pts = q.scores[oIdx];
+              scoreTag = `<span class="ml-auto shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full ${pts === 5 ? 'bg-forest-600 text-white' : 'bg-slate-200 text-slate-700'}">${pts} Poin</span>`;
+              if (pts === 5) cls = 'bg-forest-50 border-forest-500 text-forest-950 font-semibold';
+              else if (oIdx === ans.picked) cls = 'bg-amber-50 border-amber-400 text-amber-950';
+              else cls = 'bg-white border-slate-200 text-slate-500';
+            } else {
+              if (oIdx === q.answerIndex) {
+                cls = 'bg-forest-50 border-forest-500 text-forest-950 font-semibold';
+                scoreTag = `<span class="ml-auto shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full bg-forest-600 text-white">Benar (+5)</span>`;
+              } else if (oIdx === ans.picked) {
+                cls = 'bg-rose-50 border-rose-400 text-rose-900';
+                scoreTag = `<span class="ml-auto shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-500 text-white">Pilihanmu</span>`;
+              } else {
+                cls = 'bg-white border-slate-200 text-slate-500';
+              }
+            }
+          }
+          return `
+            <button data-qid="${q.id}" data-oidx="${oIdx}" ${ans ? 'disabled' : ''}
+              class="opt-btn w-full text-left px-4 py-3 rounded-xl border ${cls} transition flex items-start gap-3 text-sm">
+              <span class="font-extrabold shrink-0">${letters[oIdx]}.</span>
+              <span class="leading-relaxed">${opt}</span>
+              ${scoreTag}
+            </button>`;
+        }).join('');
+
+        const explanationHtml = ans ? `
+          <div class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700 leading-relaxed">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <span class="font-extrabold ${ans.isOptimal ? 'text-forest-700' : 'text-amber-700'}">
+                ${ans.isOptimal ? '✓ Jawaban Optimal (+5 poin)' : `Skor: +${ans.score} poin — Perlu Evaluasi`}
+              </span>
+              <button data-log-qid="${q.id}" class="add-err-btn px-3 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition">
+                + Catat ke Error Log
+              </button>
+            </div>
+            <p>${q.explanation}</p>
+          </div>` : '';
+
+        return `
+          <article class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeColor}">${q.subtes}</span>
+                <span class="text-xs font-semibold text-slate-500">${q.topik}</span>
+              </div>
+              <span class="text-xs font-bold text-slate-400">#${idx + 1}</span>
+            </div>
+            <p class="text-sm sm:text-base font-medium text-slate-900 leading-relaxed mb-4">${q.text}</p>
+            <div class="space-y-2.5">${optionsHtml}</div>
+            ${explanationHtml}
+          </article>`;
+      }).join('');
+
+      document.querySelectorAll('.opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const qId = btn.dataset.qid;
+          const oIdx = Number(btn.dataset.oidx);
+          const q = QUESTIONS.find(item => item.id === qId);
+          if (!q || sessionAnswers[qId]) return;
+
+          const isTkp = q.subtes === 'TKP';
+          const score = isTkp ? q.scores[oIdx] : (oIdx === q.answerIndex ? 5 : 0);
+          const isOptimal = isTkp ? score === 5 : oIdx === q.answerIndex;
+
+          sessionAnswers[qId] = { picked: oIdx, score, isOptimal };
+          state.totalAnswered += 1;
+          saveState();
+          renderQuiz();
+        });
+      });
+
+      document.querySelectorAll('.add-err-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const q = QUESTIONS.find(item => item.id === btn.dataset.logQid);
+          if (!q) return;
+          state.errorLog.unshift({
+            id: 'err-' + Date.now(),
+            subtes: q.subtes,
+            topik: q.topik,
+            jebakan: q.text.slice(0, 110) + (q.text.length > 110 ? '...' : ''),
+            aturan: q.explanation,
+            tanggal: getTodayISO(),
+            h1: false,
+            h3: false,
+            h7: false
+          });
+          saveState();
+          renderErrorLog();
+          showToast('Soal berhasil dicatat ke Error Log!');
+        });
+      });
+
+      updateQuizHeader();
+    }
+
+    document.querySelectorAll('.cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentCat = btn.dataset.cat;
+        document.querySelectorAll('.cat-btn').forEach(b => {
+          b.className = 'cat-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
+        });
+        btn.className = 'cat-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-forest-700 text-white shadow-sm';
+        quizSubset = getFilteredQuestions(currentCat);
+        sessionAnswers = {};
+        renderQuiz();
+      });
+    });
+
+    function retryWrong() {
+      const wrongIds = Object.entries(sessionAnswers).filter(([, v]) => !v.isOptimal).map(([k]) => k);
+      if (wrongIds.length === 0) return;
+      quizSubset = QUESTIONS.filter(q => wrongIds.includes(q.id));
+      sessionAnswers = {};
+      renderQuiz();
+      showToast(`Mengulang ${quizSubset.length} soal yang belum optimal.`);
+    }
+
+    document.getElementById('btn-retry-wrong').addEventListener('click', retryWrong);
+    document.getElementById('summary-retry-btn').addEventListener('click', retryWrong);
+    document.getElementById('btn-reset-quiz').addEventListener('click', () => {
+      quizSubset = getFilteredQuestions(currentCat).sort(() => Math.random() - 0.5);
+      sessionAnswers = {};
+      renderQuiz();
+      showToast('Sesi diacak & direset.');
+    });
+
+    // =========================================================================
+    // 7. ERROR LOG (SPACED REPETITION H+1, H+3, H+7)
+    // =========================================================================
+    document.getElementById('err-tanggal').value = getTodayISO();
+
+    function renderErrorLog() {
+      const tbody = document.getElementById('errorlog-tbody');
+      const empty = document.getElementById('errorlog-empty');
+      if (state.errorLog.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      tbody.innerHTML = state.errorLog.map(item => `
+        <tr class="hover:bg-slate-50 align-top">
+          <td class="py-3 px-3">
+            <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-forest-100 text-forest-800">${item.subtes}</span>
+            <div class="font-semibold text-slate-900 mt-1 text-xs">${item.topik}</div>
+          </td>
+          <td class="py-3 px-3 text-xs text-slate-600 max-w-[200px]">${item.jebakan}</td>
+          <td class="py-3 px-3 text-xs text-slate-700 max-w-[240px]">${item.aturan}</td>
+          <td class="py-3 px-3 text-xs text-center text-slate-500 whitespace-nowrap">${item.tanggal}</td>
+          <td class="py-3 px-2 text-center"><input type="checkbox" data-eid="${item.id}" data-step="h1" ${item.h1 ? 'checked' : ''} class="w-4 h-4 rounded text-forest-700" /></td>
+          <td class="py-3 px-2 text-center"><input type="checkbox" data-eid="${item.id}" data-step="h3" ${item.h3 ? 'checked' : ''} class="w-4 h-4 rounded text-forest-700" /></td>
+          <td class="py-3 px-2 text-center"><input type="checkbox" data-eid="${item.id}" data-step="h7" ${item.h7 ? 'checked' : ''} class="w-4 h-4 rounded text-forest-700" /></td>
+          <td class="py-3 px-3 text-center">
+            <button data-del-eid="${item.id}" class="text-xs font-bold text-rose-600 hover:text-rose-800">Hapus</button>
+          </td>
+        </tr>`).join('');
+
+      tbody.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.addEventListener('change', (e) => {
+          const item = state.errorLog.find(x => x.id === e.target.dataset.eid);
+          if (item) {
+            item[e.target.dataset.step] = e.target.checked;
+            saveState();
+          }
+        });
+      });
+
+      tbody.querySelectorAll('[data-del-eid]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.errorLog = state.errorLog.filter(x => x.id !== btn.dataset.delEid);
+          saveState();
+          renderErrorLog();
+          showToast('Catatan dihapus dari Error Log.');
+        });
+      });
+    }
+
+    document.getElementById('error-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.errorLog.unshift({
+        id: 'err-' + Date.now(),
+        subtes: document.getElementById('err-subtes').value,
+        topik: document.getElementById('err-topik').value.trim(),
+        jebakan: document.getElementById('err-jebakan').value.trim(),
+        aturan: document.getElementById('err-aturan').value.trim(),
+        tanggal: document.getElementById('err-tanggal').value || getTodayISO(),
+        h1: false,
+        h3: false,
+        h7: false
+      });
+      saveState();
+      renderErrorLog();
+      e.target.reset();
+      document.getElementById('err-tanggal').value = getTodayISO();
+      showToast('Berhasil ditambahkan ke Bank Kesalahan!');
+    });
+
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+      if (state.errorLog.length === 0) {
+        showToast('Error Log masih kosong.', true);
+        return;
+      }
+      const header = ['Subtes', 'Topik', 'Jebakan Soal', 'Aturan Benar', 'Tanggal', 'H+1', 'H+3', 'H+7'];
+      const esc = (str) => `"${String(str).replace(/"/g, '""').replace(/\n/g, ' ')}"`;
+      const rows = state.errorLog.map(i => [
+        esc(i.subtes), esc(i.topik), esc(i.jebakan), esc(i.aturan),
+        esc(i.tanggal), i.h1 ? 'Ya' : 'Belum', i.h3 ? 'Ya' : 'Belum', i.h7 ? 'Ya' : 'Belum'
+      ].join(','));
+      const csv = [header.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `error-log-cpns-${getTodayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV Error Log berhasil diunduh!');
+    });
+
+    // =========================================================================
+    // 8. CHECKLIST PRE-EXAM
+    // =========================================================================
+    function renderChecklist() {
+      document.getElementById('preexam-checklist').innerHTML = PREEXAM_ITEMS.map(item => {
+        const checked = !!state.preexamChecked[item.id];
+        return `
+          <label class="flex items-start gap-3 p-3.5 rounded-xl border ${checked ? 'bg-forest-50 border-forest-300' : 'bg-slate-50 border-slate-200'} cursor-pointer transition">
+            <input type="checkbox" data-pe-id="${item.id}" ${checked ? 'checked' : ''} class="mt-0.5 w-4 h-4 rounded text-forest-700" />
+            <span class="text-sm text-slate-700 ${checked ? 'line-through opacity-75' : ''}">${item.text}</span>
+          </label>`;
+      }).join('');
+
+      document.querySelectorAll('[data-pe-id]').forEach(cb => {
+        cb.addEventListener('change', (e) => {
+          state.preexamChecked[e.target.dataset.peId] = e.target.checked;
+          saveState();
+          renderChecklist();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 9. INISIALISASI
+    // =========================================================================
+    renderDashboard();
+    renderTimeline();
+    renderQuiz();
+    renderErrorLog();
+    renderChecklist();
+  </script>
+</body>
+</html>
